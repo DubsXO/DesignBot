@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DesignBot</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 800px;
+        margin: 2rem auto;
+      }
+      #chat {
+        border: 1px solid #ccc;
+        padding: 1rem;
+        height: 400px;
+        overflow-y: auto;
+        margin-bottom: 1rem;
+        border-radius: 8px;
+      }
+      .msg {
+        margin-bottom: 0.75rem;
+      }
+      .user strong {
+        color: #000;
+      }
+      .assistant strong {
+        color: #333;
+      }
+      #inputRow {
+        display: flex;
+        gap: 0.5rem;
+      }
+      #message {
+        flex: 1;
+        padding: 0.5rem;
+      }
+      button {
+        padding: 0.5rem 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>DesignBot</h1>
+    <div id="chat"></div>
+    <div id="inputRow">
+      <textarea
+        id="message"
+        rows="3"
+        placeholder="Ask DesignBot something..."
+      ></textarea>
+      <button id="send">Send</button>
+    </div>
+
+    <script>
+      const chatEl = document.getElementById("chat");
+      const msgEl = document.getElementById("message");
+      const sendBtn = document.getElementById("send");
+
+      const history = [];
+
+      function appendMessage(role, text) {
+        const div = document.createElement("div");
+        div.className = "msg " + role;
+        div.innerHTML =
+          "<strong>" +
+          (role === "user" ? "You" : "DesignBot") +
+          ":</strong> " +
+          text.replace(/\n/g, "<br>");
+        chatEl.appendChild(div);
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+
+      async function sendMessage() {
+        const text = msgEl.value.trim();
+        if (!text) return;
+
+        appendMessage("user", text);
+        msgEl.value = "";
+
+        history.push({ role: "user", content: text });
+
+        appendMessage("assistant", "...thinking...");
+
+        const res = await fetch("/designbot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, history }),
+        });
+
+        const data = await res.json();
+        const reply = data.reply || "(no reply)";
+
+        // remove "...thinking..."
+        chatEl.removeChild(chatEl.lastChild);
+        appendMessage("assistant", reply);
+
+        history.push({ role: "assistant", content: reply });
+      }
+
+      sendBtn.addEventListener("click", sendMessage);
+      msgEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+    </script>
+  </body>
+</html>
